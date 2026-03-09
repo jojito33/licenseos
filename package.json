@@ -1,0 +1,29 @@
+{
+  "name": "licenseos",
+  "version": "2.0.0",
+  "description": "Panel de gestión de licencias — TECNITEC",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev":   "electron . --dev",
+    "build": "electron-builder --win --x64"
+  },
+  "dependencies": {
+    "sql.js":             "^1.12.0",
+    "cors":               "^2.8.5",
+    "express":            "^4.18.2",
+    "express-rate-limit": "^7.1.5"
+  },
+  "devDependencies": {
+    "electron":         "^31.0.0",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId":       "com.tecnitec.licenseos",
+    "productName": "LicenseOS",
+    "directories": { "output": "dist" },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
+    "files": ["main.js","preload.js","server.js","renderer/**/*","package.json","node_modules/**/*"]
+  }
+}

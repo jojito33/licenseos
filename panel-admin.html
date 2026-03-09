@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LicenseOS — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07090f;--s1:#0b0f18;--s2:#101620;--border:#1b2538;
+  --cyan:#00e5ff;--green:#00ff88;--yellow:#ffc400;--red:#ff3c5a;
+  --text:#dde8f5;--muted:#3d5270;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;overflow:hidden}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.055) 2px,rgba(0,0,0,.055) 4px)}
+
+/* Layout */
+.shell{display:grid;grid-template-columns:210px 1fr;grid-template-rows:46px 1fr;height:100vh}
+.topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;background:var(--s1);border-bottom:1px solid var(--border)}
+.brand{font-family:'JetBrains Mono',monospace;font-size:.74rem;font-weight:700;
+  letter-spacing:.14em;color:var(--cyan);display:flex;align-items:center;gap:8px}
+.brand-sq{width:22px;height:22px;background:var(--cyan);border-radius:3px;
+  display:grid;place-items:center;color:#07090f;font-weight:900;font-size:.8rem}
+#clock{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--muted)}
+.sidebar{background:var(--s1);border-right:1px solid var(--border);
+  padding:12px 0;display:flex;flex-direction:column;overflow-y:auto}
+.ns{padding:9px 14px 3px;font-size:.58rem;font-weight:700;letter-spacing:.16em;
+  color:var(--muted);text-transform:uppercase;font-family:'JetBrains Mono',monospace}
+.ni{display:flex;align-items:center;gap:9px;padding:8px 14px;cursor:pointer;
+  font-size:.78rem;font-weight:700;color:var(--muted);border-left:2px solid transparent;transition:all .12s}
+.ni:hover{background:var(--s2);color:var(--text)}
+.ni.active{background:rgba(0,229,255,.07);color:var(--cyan);border-left-color:var(--cyan)}
+.ni .ic{width:15px;font-size:.88rem;flex-shrink:0}
+.sb-bot{margin-top:auto;padding:10px}
+.sb-s{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:8px 11px;margin-bottom:6px}
+.sb-sl{font-size:.58rem;color:var(--muted);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.1em}
+.sb-sv{font-size:1.25rem;font-weight:800;margin-top:1px}
+.main{overflow-y:auto;padding:22px 26px;background:var(--bg)}
+.view{display:none}.view.active{display:block}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+.ph h1{font-size:1.45rem;font-weight:800}
+.ph h1 small{display:block;font-size:.6rem;font-weight:400;color:var(--muted);
+  letter-spacing:.1em;text-transform:uppercase;font-family:'JetBrains Mono',monospace;margin-bottom:2px}
+
+/* Stat cards */
+.sr{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:20px}
+.sc{background:var(--s1);border:1px solid var(--border);border-radius:10px;
+  padding:14px 16px;position:relative;overflow:hidden}
+.sc::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--ac,var(--cyan))}
+.sc .l{font-size:.58rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.sc .v{font-size:1.85rem;font-weight:800;margin:4px 0 1px}
+.sc .s{font-size:.65rem;color:var(--muted);font-family:'JetBrains Mono',monospace}
+
+/* Table */
+.tw{background:var(--s1);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.tb-bar{display:flex;align-items:center;justify-content:space-between;
+  padding:11px 14px;border-bottom:1px solid var(--border);gap:9px}
+.sb{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--border);
+  border-radius:6px;padding:5px 9px;flex:1;max-width:250px}
+.sb input{background:none;border:none;outline:none;color:var(--text);
+  font-family:'JetBrains Mono',monospace;font-size:.76rem;width:100%}
+.sb input::placeholder{color:var(--muted)}
+table{width:100%;border-collapse:collapse}
+thead th{padding:9px 12px;text-align:left;font-size:.58rem;font-weight:700;
+  text-transform:uppercase;letter-spacing:.1em;color:var(--muted);
+  font-family:'JetBrains Mono',monospace;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:1px solid rgba(27,37,56,.55);transition:background .1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:rgba(0,229,255,.022)}
+td{padding:10px 12px;font-size:.78rem;vertical-align:middle}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:20px;
+  font-size:.62rem;font-weight:700;font-family:'JetBrains Mono',monospace}
+.badge::before{content:'';width:4px;height:4px;border-radius:50%;background:currentColor}
+.b-ok{background:rgba(0,255,136,.1);color:var(--green)}
+.b-exp{background:rgba(255,60,90,.1);color:var(--red)}
+.b-warn{background:rgba(255,196,0,.1);color:var(--yellow)}
+.b-sus{background:rgba(61,82,112,.15);color:var(--muted)}
+.b-perm{background:rgba(0,229,255,.1);color:var(--cyan)}
+
+/* Key chip */
+.kc{font-family:'JetBrains Mono',monospace;font-size:.66rem;background:var(--bg);
+  border:1px solid var(--border);border-radius:4px;padding:2px 6px;color:var(--cyan);
+  cursor:pointer;transition:border-color .12s;letter-spacing:.04em;white-space:nowrap}
+.kc:hover{border-color:var(--cyan)}
+
+/* Progress */
+.pb-w{width:80px}
+.pb{height:3px;background:var(--border);border-radius:2px;margin-bottom:2px}
+.pb-f{height:100%;border-radius:2px}
+.pb-l{font-size:.58rem;color:var(--muted);font-family:'JetBrains Mono',monospace}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border-radius:6px;
+  border:none;cursor:pointer;font-family:'Syne',sans-serif;font-size:.76rem;font-weight:700;
+  transition:all .12s;white-space:nowrap}
+.btn-p{background:var(--cyan);color:#07090f}.btn-p:hover{background:#33eeff}
+.btn-g{background:var(--s1);border:1px solid var(--border);color:var(--text)}
+.btn-g:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn-d{background:rgba(255,60,90,.1);border:1px solid rgba(255,60,90,.22);color:var(--red)}
+.btn-d:hover{background:rgba(255,60,90,.2)}
+.btn-grn{background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.22);color:var(--green)}
+.btn-grn:hover{background:rgba(0,255,136,.2)}
+.btn-y{background:rgba(255,196,0,.1);border:1px solid rgba(255,196,0,.22);color:var(--yellow)}
+.btn-sm{padding:4px 8px;font-size:.7rem}.btn-ic{padding:4px 6px;font-size:.78rem}
+
+/* Modal */
+.mo{position:fixed;inset:0;background:rgba(7,9,15,.9);display:none;place-items:center;
+  z-index:1000;backdrop-filter:blur(5px)}
+.mo.open{display:grid}
+.mc{background:var(--s1);border:1px solid var(--border);border-radius:12px;
+  padding:22px;width:450px;max-width:95vw;max-height:90vh;overflow-y:auto;
+  animation:mIn .2s cubic-bezier(.16,1,.3,1)}
+@keyframes mIn{from{opacity:0;transform:scale(.95)translateY(8px)}to{opacity:1;transform:none}}
+.mc h2{font-size:1rem;font-weight:800;margin-bottom:16px;display:flex;align-items:center;gap:6px}
+.fg{display:grid;gap:11px}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.ff{display:flex;flex-direction:column;gap:4px}
+.ff label{font-size:.58rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);
+  font-family:'JetBrains Mono',monospace}
+.ff input,.ff select,.ff textarea{background:var(--bg);border:1px solid var(--border);
+  border-radius:6px;color:var(--text);padding:7px 10px;
+  font-family:'JetBrains Mono',monospace;font-size:.78rem;outline:none;transition:border-color .12s}
+.ff input:focus,.ff select:focus{border-color:var(--cyan)}
+.ff select option{background:var(--s1)}
+.mf{display:flex;justify-content:flex-end;gap:7px;margin-top:16px}
+
+/* Toast */
+.tc{position:fixed;bottom:18px;right:18px;display:flex;flex-direction:column;gap:6px;z-index:9998}
+.toast{background:var(--s1);border:1px solid var(--border);border-radius:8px;
+  padding:9px 13px;font-size:.76rem;min-width:190px;
+  animation:tIn .18s ease;display:flex;align-items:center;gap:7px}
+@keyframes tIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.toast.ok{border-color:rgba(0,255,136,.3);color:var(--green)}
+.toast.err{border-color:rgba(255,60,90,.3);color:var(--red)}
+.toast.info{border-color:rgba(0,229,255,.3);color:var(--cyan)}
+
+/* Log */
+.li{padding:7px 12px;border-bottom:1px solid rgba(27,37,56,.5);
+  display:grid;grid-template-columns:auto 1fr auto;gap:7px;align-items:start}
+.lt{font-family:'JetBrains Mono',monospace;font-size:.6rem;font-weight:700;
+  padding:1px 5px;border-radius:3px;white-space:nowrap}
+.lt-ok{background:rgba(0,255,136,.1);color:var(--green)}
+.lt-exp{background:rgba(255,60,90,.1);color:var(--red)}
+.lt-sus{background:rgba(61,82,112,.12);color:var(--muted)}
+.lt-new{background:rgba(0,229,255,.1);color:var(--cyan)}
+.lt-oth{background:rgba(61,82,112,.08);color:var(--muted)}
+
+/* Login */
+#login-scr{position:fixed;inset:0;background:var(--bg);z-index:9000;display:grid;place-items:center}
+.lbox{background:var(--s1);border:1px solid var(--border);border-radius:14px;
+  padding:32px 28px;width:320px;text-align:center}
+.lbox h2{font-size:1.15rem;font-weight:800;margin-bottom:4px;color:var(--cyan)}
+.lbox p{font-size:.74rem;color:var(--muted);margin-bottom:22px;font-family:'JetBrains Mono',monospace}
+.lbox input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:7px;
+  color:var(--text);padding:10px 14px;font-family:'JetBrains Mono',monospace;font-size:.84rem;
+  outline:none;text-align:center;letter-spacing:.08em;margin-bottom:10px;transition:border-color .12s}
+.lbox input:focus{border-color:var(--cyan)}
+.lerr{color:var(--red);font-size:.72rem;margin-bottom:9px;min-height:16px}
+
+/* Venc panel items */
+.vi{padding:9px 12px;border-bottom:1px solid rgba(27,37,56,.4)}
+
+/* Empty */
+.empty{text-align:center;padding:45px 16px;color:var(--muted)}
+.empty-ic{font-size:2.2rem;margin-bottom:8px;opacity:.3}
+.empty p{font-size:.8rem}
+
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-scr">
+  <div class="lbox">
+    <h2>⬡ LicenseOS</h2>
+    <p>PANEL DE ADMINISTRACIÓN</p>
+    <input type="password" id="lpass" placeholder="Contraseña" onkeydown="if(event.key==='Enter')doLogin()">
+    <div class="lerr" id="lerr"></div>
+    <button class="btn btn-p" style="width:100%;justify-content:center" onclick="doLogin()">Ingresar →</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="shell" id="app" style="display:none">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-sq">L</div>
+      LICENSE<span style="color:var(--muted);font-weight:400">OS</span>
+      <span style="color:var(--muted);font-weight:400;font-size:.66rem">· Admin</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <div id="clock"></div>
+      <button class="btn btn-g btn-sm" onclick="doLogout()">Salir</button>
+    </div>
+  </header>
+
+  <nav class="sidebar">
+    <div class="ns">Principal</div>
+    <div class="ni active" onclick="show('dashboard')"><span class="ic">⬡</span>Dashboard</div>
+    <div class="ni" onclick="show('licencias')"><span class="ic">🔑</span>Licencias</div>
+    <div class="ns" style="margin-top:6px">Monitor</div>
+    <div class="ni" onclick="show('vencimientos')"><span class="ic">⏱</span>Vencimientos</div>
+    <div class="ni" onclick="show('eventos')"><span class="ic">◈</span>Eventos</div>
+    <div class="sb-bot">
+      <div class="sb-s"><div class="sb-sl">Activas</div><div class="sb-sv" id="sb-a" style="color:var(--green)">—</div></div>
+      <div class="sb-s"><div class="sb-sl">Vencidas</div><div class="sb-sv" id="sb-e" style="color:var(--red)">—</div></div>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div class="view active" id="view-dashboard">
+      <div class="ph">
+        <h1><small>// OVERVIEW</small>Dashboard</h1>
+        <div id="ddate" style="font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--muted)"></div>
+      </div>
+      <div class="sr">
+        <div class="sc" style="--ac:var(--green)"><div class="l">Activas</div><div class="v" id="d-a" style="color:var(--green)">—</div><div class="s" id="d-as">—</div></div>
+        <div class="sc" style="--ac:var(--yellow)"><div class="l">Por vencer (7d)</div><div class="v" id="d-w" style="color:var(--yellow)">—</div><div class="s">requieren atención</div></div>
+        <div class="sc" style="--ac:var(--red)"><div class="l">Vencidas</div><div class="v" id="d-e" style="color:var(--red)">—</div><div class="s">sin renovar</div></div>
+        <div class="sc" style="--ac:var(--cyan)"><div class="l">Validaciones hoy</div><div class="v" id="d-v" style="color:var(--cyan)">—</div><div class="s">conexiones OK</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 300px;gap:14px">
+        <div class="tw">
+          <div class="tb-bar"><span style="font-weight:700;font-size:.82rem">⏰ Vencen pronto</span></div>
+          <table><thead><tr><th>Cliente</th><th>Plan</th><th>Vence</th><th>Días</th><th>Estado</th></tr></thead>
+          <tbody id="d-exp"></tbody></table>
+        </div>
+        <div class="tw">
+          <div class="tb-bar"><span style="font-weight:700;font-size:.82rem">⚡ Actividad</span></div>
+          <div id="d-rec" style="max-height:240px;overflow-y:auto"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LICENCIAS -->
+    <div class="view" id="view-licencias">
+      <div class="ph">
+        <h1><small>// LICENSE REGISTRY</small>Licencias</h1>
+        <button class="btn btn-p" onclick="openNew()">+ Nueva</button>
+      </div>
+      <div class="tw">
+        <div class="tb-bar">
+          <div class="sb"><span style="color:var(--muted)">⌕</span>
+            <input id="q" placeholder="Buscar cliente, key, empresa..." oninput="loadLics()">
+          </div>
+          <select id="fs" onchange="loadLics()" style="background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:5px 8px;font-family:'JetBrains Mono',monospace;font-size:.72rem">
+            <option value="">Todas</option><option value="active">Activas</option>
+            <option value="expired">Vencidas</option><option value="warning">Por vencer</option>
+            <option value="suspended">Suspendidas</option>
+          </select>
+        </div>
+        <table>
+          <thead><tr><th>Cliente</th><th>Key</th><th>Plan</th><th>Vencimiento</th><th>Estado</th><th>Progreso</th><th>Valids.</th><th>Acciones</th></tr></thead>
+          <tbody id="tbl"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VENCIMIENTOS -->
+    <div class="view" id="view-vencimientos">
+      <div class="ph"><h1><small>// EXPIRY MONITOR</small>Vencimientos</h1></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px">
+        <div class="tw">
+          <div class="tb-bar" style="background:rgba(255,60,90,.04);border-bottom-color:rgba(255,60,90,.17)">
+            <span style="color:var(--red);font-weight:700">● Vencidas</span>
+            <span id="c-exp" class="badge b-exp">0</span>
+          </div><div id="l-exp"></div>
+        </div>
+        <div class="tw">
+          <div class="tb-bar" style="background:rgba(255,196,0,.04);border-bottom-color:rgba(255,196,0,.17)">
+            <span style="color:var(--yellow);font-weight:700">◆ Esta semana</span>
+            <span id="c-week" class="badge b-warn">0</span>
+          </div><div id="l-week"></div>
+        </div>
+        <div class="tw">
+          <div class="tb-bar" style="background:rgba(0,229,255,.04);border-bottom-color:rgba(0,229,255,.17)">
+            <span style="color:var(--cyan);font-weight:700">◇ Este mes</span>
+            <span id="c-month" class="badge b-perm">0</span>
+          </div><div id="l-month"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EVENTOS -->
+    <div class="view" id="view-eventos">
+      <div class="ph">
+        <h1><small>// EVENT LOG</small>Eventos</h1>
+        <button class="btn btn-g" onclick="loadEvs()">↻ Actualizar</button>
+      </div>
+      <div class="tw"><div id="evs"></div></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL LICENCIA -->
+<div class="mo" id="mo-l">
+  <div class="mc">
+    <h2>🔑 <span id="ml-title">Nueva Licencia</span></h2>
+    <input type="hidden" id="eid">
+    <div class="fg">
+      <div class="fr">
+        <div class="ff"><label>Nombre *</label><input id="fn" placeholder="Nombre completo"></div>
+        <div class="ff"><label>Empresa</label><input id="fco" placeholder="Empresa"></div>
+      </div>
+      <div class="fr">
+        <div class="ff"><label>Email</label><input id="fem" type="email" placeholder="email@..."></div>
+        <div class="ff"><label>Teléfono</label><input id="fph" placeholder="+54 9 ..."></div>
+      </div>
+      <div class="fr">
+        <div class="ff"><label>Plan</label>
+          <select id="fpl" onchange="planCh()">
+            <option value="mensual">Mensual</option><option value="trimestral">Trimestral</option>
+            <option value="semestral">Semestral</option><option value="anual">Anual</option>
+            <option value="permanente">Permanente</option>
+          </select>
+        </div>
+        <div class="ff"><label>Días</label><input id="fd" type="number" value="30" min="1"></div>
+      </div>
+      <div class="fr">
+        <div class="ff"><label>Fecha inicio</label><input id="fst" type="date"></div>
+        <div class="ff"><label>Precio ($)</label><input id="fpr" type="number" placeholder="0" step="0.01"></div>
+      </div>
+      <div class="ff"><label>License Key (vacío = auto)</label>
+        <div style="display:flex;gap:6px">
+          <input id="fk" placeholder="TECT-XXXX-XXXX-XXXX" style="flex:1;text-transform:uppercase">
+          <button class="btn btn-g btn-sm" onclick="autoK()" type="button">⚡</button>
+        </div>
+      </div>
+      <div class="ff"><label>Notas</label>
+        <textarea id="fno" rows="2" style="background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:7px 10px;font-family:'JetBrains Mono',monospace;font-size:.76rem;outline:none;resize:vertical"></textarea>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-g" onclick="cm('mo-l')">Cancelar</button>
+      <button class="btn btn-p" onclick="saveLic()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL RENOVAR -->
+<div class="mo" id="mo-r">
+  <div class="mc" style="width:340px">
+    <h2>↺ Renovar</h2>
+    <input type="hidden" id="rid">
+    <div class="fg">
+      <div class="ff"><label>Extender (días)</label><input id="rd" type="number" value="30" min="1"></div>
+      <div class="ff"><label>Monto ($)</label><input id="ra" type="number" placeholder="0" step="0.01"></div>
+      <div class="ff"><label>Nota</label>
+        <textarea id="rn" rows="2" style="background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:7px 10px;font-family:'JetBrains Mono',monospace;font-size:.76rem;outline:none;resize:vertical"></textarea>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-g" onclick="cm('mo-r')">Cancelar</button>
+      <button class="btn btn-grn" onclick="confRenew()">↺ Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETALLE -->
+<div class="mo" id="mo-d">
+  <div class="mc" style="width:490px">
+    <h2>📋 Detalle</h2>
+    <div id="det"></div>
+    <div class="mf" style="flex-wrap:wrap;gap:6px">
+      <button class="btn btn-g" onclick="cm('mo-d')">Cerrar</button>
+      <button class="btn btn-y btn-sm" id="dbtn-rm">🖥 Liberar máquina</button>
+      <button class="btn btn-grn" id="dbtn-rn">↺ Renovar</button>
+      <button class="btn btn-g" id="dbtn-ed">✏️ Editar</button>
+    </div>
+  </div>
+</div>
+
+<div class="tc" id="toasts"></div>
+
+<script>
+const BASE = window.location.origin;
+let TOKEN = sessionStorage.getItem('los_tok') || '';
+
+// ── Auth ──────────────────────────────────────────────────────────
+async function doLogin() {
+  const pass = document.getElementById('lpass').value;
+  document.getElementById('lerr').textContent = '';
+  try {
+    const r = await fetch(`${BASE}/admin/login`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ password: pass })
+    });
+    const d = await r.json();
+    if (!r.ok) { document.getElementById('lerr').textContent = d.error||'Error'; return; }
+    TOKEN = d.token;
+    sessionStorage.setItem('los_tok', TOKEN);
+    document.getElementById('login-scr').style.display = 'none';
+    document.getElementById('app').style.display = 'grid';
+    initApp();
+  } catch(e) {
+    document.getElementById('lerr').textContent = 'No se pudo conectar al servidor';
+  }
+}
+function doLogout() { sessionStorage.removeItem('los_tok'); TOKEN=''; location.reload(); }
+document.getElementById('lpass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+// ── API ───────────────────────────────────────────────────────────
+async function api(method, path, body) {
+  const r = await fetch(`${BASE}${path}`, {
+    method, headers: {'Content-Type':'application/json','x-admin-token':TOKEN},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (r.status===401) { doLogout(); throw new Error('401'); }
+  return r.json();
+}
+
+// ── Views ─────────────────────────────────────────────────────────
+function show(name) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('.ni').forEach(n=>{
+    if(n.getAttribute('onclick')?.includes(name)) n.classList.add('active');
+  });
+  if(name==='dashboard')   loadDash();
+  if(name==='licencias')   loadLics();
+  if(name==='vencimientos')loadVenc();
+  if(name==='eventos')     loadEvs();
+}
+
+// ── Utils ─────────────────────────────────────────────────────────
+function today(){ return new Date().toISOString().split('T')[0]; }
+function addDays(s,n){ const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().split('T')[0]; }
+function daysLeft(exp){ return Math.ceil((new Date(exp+'T23:59:59Z')-Date.now())/86400000); }
+function fmtD(s){ if(!s)return'—';const[y,m,d]=s.split('-');return`${d}/${m}/${y}`; }
+function stOf(l){
+  if(l.status==='suspended') return'sus';
+  if(l.plan==='permanente')  return'perm';
+  const d=daysLeft(l.expires_at);
+  if(d<0) return'exp'; if(d<=7) return'warn'; return'ok';
+}
+function bdg(l){
+  const st=stOf(l);
+  const m={ok:['b-ok','Activa'],exp:['b-exp','Vencida'],warn:['b-warn','Por vencer'],sus:['b-sus','Suspendida'],perm:['b-perm','Permanente']};
+  const[c,t]=m[st]||['b-sus',st];
+  return`<span class="badge ${c}">${t}</span>`;
+}
+function pbHTML(l){
+  if(l.plan==='permanente') return'<span style="color:var(--muted);font-size:.68rem">∞</span>';
+  const dias=l.dias||30, used=Math.max(0,dias-Math.max(0,daysLeft(l.expires_at)));
+  const pct=Math.min(100,Math.round(used/dias*100));
+  const col=pct>85?'var(--red)':pct>65?'var(--yellow)':'var(--green)';
+  return`<div class="pb-w"><div class="pb"><div class="pb-f" style="width:${pct}%;background:${col}"></div></div><div class="pb-l">${pct}%</div></div>`;
+}
+function dlHTML(l){
+  if(l.plan==='permanente') return'<span style="color:var(--cyan);font-family:\"JetBrains Mono\",monospace">∞</span>';
+  const d=daysLeft(l.expires_at);
+  const col=d<0?'var(--red)':d<=7?'var(--yellow)':'var(--muted)';
+  return`<div style="font-family:'JetBrains Mono',monospace;font-size:.74rem">${fmtD(l.expires_at)}</div>
+         <div style="font-size:.62rem;color:${col}">${d<0?`hace ${Math.abs(d)}d`:`en ${d}d`}</div>`;
+}
+const typeMap = {ok:'lt-ok',expired:'lt-exp',not_found:'lt-exp',suspended:'lt-sus',
+  created:'lt-new',renewed:'lt-new',machine_bound:'lt-new',machine_mismatch:'lt-exp'};
+
+// ── Dashboard ─────────────────────────────────────────────────────
+async function loadDash(){
+  const d = await api('GET','/admin/dashboard');
+  document.getElementById('d-a').textContent  = d.stats.active;
+  document.getElementById('d-as').textContent = `de ${d.stats.total} total`;
+  document.getElementById('d-w').textContent  = d.stats.warning;
+  document.getElementById('d-e').textContent  = d.stats.expired;
+  document.getElementById('d-v').textContent  = d.stats.valToday;
+  document.getElementById('sb-a').textContent = d.stats.active;
+  document.getElementById('sb-e').textContent = d.stats.expired;
+  document.getElementById('ddate').textContent = new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+  // Tabla vencimientos
+  const tb = document.getElementById('d-exp');
+  tb.innerHTML = d.expiring.length ? d.expiring.map(l=>{
+    const dl=daysLeft(l.expires_at);
+    return`<tr>
+      <td><div style="font-weight:700">${l.client_name}</div><div style="font-size:.68rem;color:var(--muted)">${l.client_company||''}</div></td>
+      <td style="font-size:.72rem;color:var(--muted);text-transform:capitalize">${l.plan}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:.74rem">${fmtD(l.expires_at)}</td>
+      <td><span style="color:${dl<=3?'var(--red)':dl<=7?'var(--yellow)':'var(--muted)'};font-weight:700;font-family:'JetBrains Mono',monospace">${dl}d</span></td>
+      <td>${bdg(l)}</td></tr>`;
+  }).join(''):`<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--muted);font-size:.78rem">✓ Sin vencimientos próximos</td></tr>`;
+
+  // Feed actividad
+  document.getElementById('d-rec').innerHTML = d.recent.slice(0,14).map(e=>`
+    <div class="li">
+      <span class="lt ${typeMap[e.type]||'lt-oth'}">${e.type}</span>
+      <div>
+        <div style="font-size:.74rem">${e.client||e.lic_key||'—'}</div>
+        ${e.detail?`<div style="font-size:.65rem;color:var(--muted)">${e.detail}</div>`:''}
+      </div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--muted);white-space:nowrap">${(e.ts||'').slice(11,16)}</div>
+    </div>`).join('')||'<div style="padding:18px;text-align:center;color:var(--muted);font-size:.78rem">Sin actividad</div>';
+}
+
+// ── Licencias ─────────────────────────────────────────────────────
+async function loadLics(){
+  const q=document.getElementById('q').value, fs=document.getElementById('fs').value;
+  const lics = await api('GET',`/admin/licenses?q=${encodeURIComponent(q)}&status=${fs}`);
+  const tb = document.getElementById('tbl');
+  if(!lics.length){ tb.innerHTML=`<tr><td colspan="8"><div class="empty"><div class="empty-ic">🔑</div><p>No hay licencias</p></div></td></tr>`; return; }
+  tb.innerHTML = lics.map(l=>`<tr>
+    <td><div style="font-weight:700;font-size:.81rem">${l.client_name}</div>
+        <div style="font-size:.66rem;color:var(--muted)">${l.client_company||''}</div></td>
+    <td><span class="kc" onclick="navigator.clipboard.writeText('${l.key}').then(()=>toast('Key copiada','info'))" title="${l.key}">${l.key.slice(0,9)}…${l.key.slice(-4)}</span></td>
+    <td style="font-size:.72rem;color:var(--muted);text-transform:capitalize">${l.plan}</td>
+    <td>${dlHTML(l)}</td>
+    <td>${bdg(l)}</td>
+    <td>${pbHTML(l)}</td>
+    <td style="font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--muted)">${l.validations||0}</td>
+    <td>
+      <div style="display:flex;gap:3px">
+        <button class="btn btn-ic btn-g" onclick="openDet(${l.id})" title="Detalle">👁</button>
+        <button class="btn btn-ic btn-grn" onclick="openRen(${l.id})" title="Renovar">↺</button>
+        <button class="btn btn-ic btn-y" onclick="togSus(${l.id})" title="${l.status==='suspended'?'Reactivar':'Suspender'}">${l.status==='suspended'?'▶':'⏸'}</button>
+        <button class="btn btn-ic btn-d" onclick="delLic(${l.id})" title="Eliminar">✕</button>
+      </div>
+    </td></tr>`).join('');
+}
+
+// ── Vencimientos ──────────────────────────────────────────────────
+async function loadVenc(){
+  const all = await api('GET','/admin/licenses');
+  const exp  = all.filter(l=>l.status==='active'&&l.plan!=='permanente'&&daysLeft(l.expires_at)<0);
+  const week = all.filter(l=>{ const d=daysLeft(l.expires_at); return l.status==='active'&&d>=0&&d<=7; });
+  const mon  = all.filter(l=>{ const d=daysLeft(l.expires_at); return l.status==='active'&&d>7&&d<=31; });
+  document.getElementById('c-exp').textContent  = exp.length;
+  document.getElementById('c-week').textContent = week.length;
+  document.getElementById('c-month').textContent= mon.length;
+  const rl = (lics,id,empty) => {
+    document.getElementById(id).innerHTML = lics.length ? lics.map(l=>{
+      const d=daysLeft(l.expires_at);
+      return`<div class="vi">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">
+          <span style="font-weight:700;font-size:.8rem">${l.client_name}</span>
+          <button class="btn btn-grn btn-sm" onclick="openRen(${l.id})">↺</button>
+        </div>
+        <div style="font-size:.7rem;color:var(--muted)">${l.plan}${l.client_company?' · '+l.client_company:''}</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:.68rem;color:${d<0?'var(--red)':'var(--yellow)'}">
+          ${d<0?`Venció el ${fmtD(l.expires_at)} (hace ${Math.abs(d)}d)`:`Vence ${fmtD(l.expires_at)} (en ${d}d)`}
+        </div></div>`;
+    }).join('') : `<div style="padding:18px;text-align:center;color:var(--muted);font-size:.76rem">${empty}</div>`;
+  };
+  rl(exp.sort((a,b)=>daysLeft(b.expires_at)-daysLeft(a.expires_at)),  'l-exp',  '✓ Sin licencias vencidas');
+  rl(week.sort((a,b)=>daysLeft(a.expires_at)-daysLeft(b.expires_at)), 'l-week', '✓ Sin vencimientos esta semana');
+  rl(mon.sort((a,b)=>daysLeft(a.expires_at)-daysLeft(b.expires_at)),  'l-month','✓ Sin vencimientos este mes');
+}
+
+// ── Eventos ───────────────────────────────────────────────────────
+async function loadEvs(){
+  const evs = await api('GET','/admin/events');
+  document.getElementById('evs').innerHTML = evs.map(e=>`
+    <div class="li" style="grid-template-columns:auto 70px 1fr auto">
+      <span class="lt ${typeMap[e.type]||'lt-oth'}">${e.type}</span>
+      <div style="font-size:.66rem;color:var(--muted);font-family:'JetBrains Mono',monospace;word-break:break-all">${e.ip||''}</div>
+      <div>
+        <span style="font-weight:600;font-size:.75rem">${e.client||e.lic_key||'—'}</span>
+        ${e.detail?`<span style="font-size:.68rem;color:var(--muted);margin-left:7px">${e.detail}</span>`:''}
+      </div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);white-space:nowrap">${(e.ts||'').replace('T',' ').slice(0,16)}</div>
+    </div>`).join('')||'<div style="padding:28px;text-align:center;color:var(--muted)">Sin eventos</div>';
+}
+
+// ── CRUD ──────────────────────────────────────────────────────────
+function openNew(){
+  document.getElementById('ml-title').textContent='Nueva Licencia';
+  document.getElementById('eid').value='';
+  ['fn','fco','fem','fph','fno'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fpl').value='mensual';
+  document.getElementById('fd').value='30';
+  document.getElementById('fst').value=today();
+  document.getElementById('fpr').value='';
+  document.getElementById('fk').value='';
+  om('mo-l');
+}
+function planCh(){
+  const m={mensual:30,trimestral:90,semestral:180,anual:365,permanente:36500};
+  document.getElementById('fd').value=m[document.getElementById('fpl').value]||30;
+}
+function autoK(){
+  const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const s=()=>Array.from({length:4},()=>c[Math.random()*c.length|0]).join('');
+  document.getElementById('fk').value=`TECT-${s()}-${s()}-${s()}`;
+}
+async function saveLic(){
+  const id=document.getElementById('eid').value;
+  const body={
+    client_name:   document.getElementById('fn').value.trim(),
+    client_company:document.getElementById('fco').value.trim(),
+    client_email:  document.getElementById('fem').value.trim(),
+    client_phone:  document.getElementById('fph').value.trim(),
+    notes:         document.getElementById('fno').value.trim(),
+    plan:          document.getElementById('fpl').value,
+    dias:          parseInt(document.getElementById('fd').value)||30,
+    starts_at:     document.getElementById('fst').value||today(),
+    price:         parseFloat(document.getElementById('fpr').value)||0,
+    key:           document.getElementById('fk').value.trim().toUpperCase(),
+  };
+  if(!body.client_name){ toast('Ingresá el nombre','err'); return; }
+  try{
+    if(id){ await api('PATCH',`/admin/licenses/${id}`,body); toast('Actualizada ✓','ok'); }
+    else  { const r=await api('POST','/admin/licenses',body); toast(`Creada · ${r.key}`,'ok'); }
+    cm('mo-l'); loadLics(); loadDash();
+  }catch(e){ toast(e.message,'err'); }
+}
+async function delLic(id){
+  if(!confirm('¿Eliminar esta licencia?')) return;
+  await api('DELETE',`/admin/licenses/${id}`);
+  toast('Eliminada','info'); loadLics(); loadDash();
+}
+async function togSus(id){
+  const r=await api('POST',`/admin/licenses/${id}/suspend`);
+  toast(r.status==='suspended'?'Suspendida':'Reactivada', r.status==='suspended'?'err':'ok');
+  loadLics(); loadDash();
+}
+
+// ── Renovar ───────────────────────────────────────────────────────
+function openRen(id){
+  document.getElementById('rid').value=id;
+  document.getElementById('rd').value='30';
+  document.getElementById('ra').value='';
+  document.getElementById('rn').value='';
+  om('mo-r');
+}
+async function confRenew(){
+  const id=document.getElementById('rid').value;
+  const r=await api('POST',`/admin/licenses/${id}/renew`,{
+    days:parseInt(document.getElementById('rd').value)||30,
+    amount:parseFloat(document.getElementById('ra').value)||0,
+    note:document.getElementById('rn').value
+  });
+  toast(`Renovada hasta ${fmtD(r.new_expiry)} ✓`,'ok');
+  cm('mo-r'); loadLics(); loadDash(); loadVenc();
+}
+
+// ── Detalle ───────────────────────────────────────────────────────
+let _did=null;
+async function openDet(id){
+  _did=id;
+  const all=await api('GET','/admin/licenses?q=');
+  const l=all.find(x=>x.id===id);
+  if(!l) return;
+  const rens=await api('GET',`/admin/renewals/${id}`);
+  const dl=l.plan==='permanente'?null:daysLeft(l.expires_at);
+  const dlCol=dl===null?'var(--cyan)':dl<0?'var(--red)':dl<=7?'var(--yellow)':'var(--green)';
+  document.getElementById('det').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      ${bdg(l)}<span class="kc" onclick="navigator.clipboard.writeText('${l.key}').then(()=>toast('Copiada','info'))" title="Copiar">${l.key}</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px">
+      ${[['Cliente',l.client_name],['Empresa',l.client_company||'—'],['Email',l.client_email||'—'],
+        ['Teléfono',l.client_phone||'—'],['Plan',l.plan],['Días',l.dias],
+        ['Inicio',fmtD(l.starts_at)],['Vence',l.plan==='permanente'?'Permanente':fmtD(l.expires_at)],
+        ['Días rest.',dl===null?'∞':dl<0?`Venció hace ${Math.abs(dl)}d`:`${dl} días`],
+        ['Validaciones',l.validations||0],['Último acceso',(l.last_seen||'—').slice(0,16)],
+        ['Última IP',l.last_ip||'—'],['Machine ID',l.machine_id?l.machine_id.slice(0,18)+'…':'Sin registrar'],
+        ['Precio',l.price?'$'+l.price:l.price===0?'Gratis':'—']
+      ].map(([k,v])=>`
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:8px 10px">
+          <div style="font-size:.56rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-bottom:2px">${k}</div>
+          <div style="font-size:.82rem;font-weight:600;word-break:break-all">${v}</div>
+        </div>`).join('')}
+    </div>
+    ${l.notes?`<div style="background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:8px 10px;margin-bottom:8px;font-size:.75rem;color:var(--muted)">📝 ${l.notes}</div>`:''}
+    ${rens.length?`<div style="font-size:.58rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-bottom:5px">Renovaciones</div>
+      ${rens.map(r=>`<div style="display:flex;justify-content:space-between;padding:5px 9px;background:var(--bg);border:1px solid var(--border);border-radius:5px;margin-bottom:3px;font-size:.72rem">
+        <span style="color:var(--green)">+${r.days_added}d</span>
+        <span style="color:var(--muted);font-family:'JetBrains Mono',monospace">${fmtD(r.old_expiry)} → ${fmtD(r.new_expiry)}</span>
+        <span style="color:var(--muted)">${r.note||''}</span>
+        <span style="font-family:'JetBrains Mono',monospace;color:var(--muted)">${(r.created_at||'').slice(0,10)}</span>
+      </div>`).join('')}`:''}`;
+  document.getElementById('dbtn-rn').onclick=()=>{ cm('mo-d'); openRen(id); };
+  document.getElementById('dbtn-ed').onclick=async()=>{ cm('mo-d'); const all2=await api('GET','/admin/licenses?q='); editL(all2.find(x=>x.id===id)); };
+  document.getElementById('dbtn-rm').onclick=async()=>{
+    if(!confirm('¿Liberar la máquina? El cliente podrá activar en otra PC.')) return;
+    await api('POST',`/admin/licenses/${id}/reset-machine`);
+    toast('Máquina liberada ✓','ok'); cm('mo-d');
+  };
+  om('mo-d');
+}
+function editL(l){
+  if(!l) return;
+  document.getElementById('ml-title').textContent='Editar Licencia';
+  document.getElementById('eid').value   =l.id;
+  document.getElementById('fn').value    =l.client_name||'';
+  document.getElementById('fco').value   =l.client_company||'';
+  document.getElementById('fem').value   =l.client_email||'';
+  document.getElementById('fph').value   =l.client_phone||'';
+  document.getElementById('fno').value   =l.notes||'';
+  document.getElementById('fpl').value   =l.plan||'mensual';
+  document.getElementById('fd').value    =l.dias||30;
+  document.getElementById('fst').value   =l.starts_at||today();
+  document.getElementById('fpr').value   =l.price||'';
+  document.getElementById('fk').value    =l.key||'';
+  om('mo-l');
+}
+
+// ── Modal ─────────────────────────────────────────────────────────
+function om(id)  { document.getElementById(id).classList.add('open'); }
+function cm(id)  { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.mo').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('open'); }));
+
+// ── Toast ─────────────────────────────────────────────────────────
+function toast(msg,type='info'){
+  const ic=type==='ok'?'✓':type==='err'?'✕':'◆';
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;
+  el.innerHTML=`<span>${ic}</span>${msg}`;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>el.remove(),3000);
+}
+
+// ── Clock ─────────────────────────────────────────────────────────
+setInterval(()=>{ document.getElementById('clock').textContent=new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); },1000);
+
+// ── Keep-alive ping cada 10 min (evita sleep en Render) ───────────
+setInterval(()=>fetch(`${BASE}/api/ping`).catch(()=>{}), 600000);
+
+// ── Init ──────────────────────────────────────────────────────────
+function initApp(){
+  loadDash();
+  setInterval(loadDash, 60000);
+}
+if(TOKEN){
+  document.getElementById('login-scr').style.display='none';
+  document.getElementById('app').style.display='grid';
+  initApp();
+}
+</script>
+</body>
+</html>

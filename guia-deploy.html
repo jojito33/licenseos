@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guía de Deploy — LicenseOS</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Unbounded:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#05070d;
+  --s1:#090c14;
+  --s2:#0d1120;
+  --border:#1a2540;
+  --border2:#243050;
+  --cyan:#00e5ff;
+  --cyan2:#00b8cc;
+  --green:#00ff88;
+  --yellow:#ffc400;
+  --red:#ff3c5a;
+  --purple:#a855f7;
+  --orange:#ff7c1a;
+  --text:#dde8f8;
+  --muted:#4a6080;
+  --muted2:#2a3a55;
+}
+
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* ── Fondo ── */
+.bg-grid{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(0,229,255,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,229,255,.03) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+body::after{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.04) 3px,rgba(0,0,0,.04) 6px);
+}
+
+.wrap{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:48px 24px 80px}
+
+/* ── Header ── */
+.hero{text-align:center;margin-bottom:60px}
+.hero-tag{
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:'JetBrains Mono',monospace;font-size:.68rem;font-weight:700;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);
+  background:rgba(0,229,255,.07);border:1px solid rgba(0,229,255,.2);
+  border-radius:20px;padding:5px 14px;margin-bottom:20px;
+}
+.hero-tag::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--cyan);animation:blink 1.2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.hero h1{
+  font-family:'Unbounded',sans-serif;font-size:clamp(1.8rem,4vw,2.8rem);
+  font-weight:900;line-height:1.1;letter-spacing:-.02em;
+  background:linear-gradient(135deg,#fff 0%,var(--cyan) 60%,#0080ff 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:12px;
+}
+.hero p{font-size:1rem;color:var(--muted);max-width:520px;margin:0 auto;line-height:1.7}
+
+/* ── Mapa de flujo ── */
+.flowmap{
+  background:var(--s1);border:1px solid var(--border);border-radius:16px;
+  padding:28px;margin-bottom:52px;overflow:hidden;position:relative;
+}
+.flowmap-title{
+  font-family:'JetBrains Mono',monospace;font-size:.65rem;font-weight:700;
+  letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:20px;
+}
+.flow-row{display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:wrap}
+.flow-node{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  background:var(--s2);border:1px solid var(--border2);border-radius:12px;
+  padding:14px 18px;min-width:110px;position:relative;cursor:pointer;
+  transition:all .2s;text-align:center;
+}
+.flow-node:hover{border-color:var(--cyan);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,229,255,.08)}
+.flow-node .fn-ic{font-size:1.6rem}
+.flow-node .fn-name{font-size:.72rem;font-weight:600;color:var(--text)}
+.flow-node .fn-sub{font-size:.6rem;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.flow-node.active-node{border-color:var(--cyan);background:rgba(0,229,255,.06)}
+.flow-node.active-node .fn-name{color:var(--cyan)}
+.flow-arrow{
+  display:flex;align-items:center;padding:0 6px;color:var(--muted2);
+  font-size:1.2rem;flex-shrink:0;
+}
+.flow-arrow span{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--muted);white-space:nowrap;margin-top:2px}
+.flow-arrow-wrap{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 4px}
+
+/* ── Pasos ── */
+.step{margin-bottom:40px;animation:fadeUp .4s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+.step-header{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.step-num{
+  width:40px;height:40px;border-radius:10px;flex-shrink:0;
+  display:grid;place-items:center;font-family:'Unbounded',sans-serif;
+  font-size:.9rem;font-weight:900;
+}
+.step-num.s1{background:rgba(0,229,255,.12);color:var(--cyan);border:1px solid rgba(0,229,255,.25)}
+.step-num.s2{background:rgba(168,85,247,.12);color:var(--purple);border:1px solid rgba(168,85,247,.25)}
+.step-num.s3{background:rgba(0,255,136,.12);color:var(--green);border:1px solid rgba(0,255,136,.25)}
+.step-num.s4{background:rgba(255,196,0,.12);color:var(--yellow);border:1px solid rgba(255,196,0,.25)}
+.step-num.s5{background:rgba(255,124,26,.12);color:var(--orange);border:1px solid rgba(255,124,26,.25)}
+.step-meta h2{font-family:'Unbounded',sans-serif;font-size:1rem;font-weight:700;letter-spacing:-.01em}
+.step-meta p{font-size:.8rem;color:var(--muted);margin-top:2px}
+
+.step-body{
+  background:var(--s1);border:1px solid var(--border);border-radius:12px;
+  overflow:hidden;
+}
+
+/* ── Sub-pasos numerados ── */
+.substep{
+  padding:16px 20px;border-bottom:1px solid var(--border);
+  display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;
+}
+.substep:last-child{border-bottom:none}
+.substep-n{
+  width:24px;height:24px;border-radius:6px;background:var(--s2);
+  border:1px solid var(--border2);display:grid;place-items:center;
+  font-size:.68rem;font-weight:700;font-family:'JetBrains Mono',monospace;
+  color:var(--muted);flex-shrink:0;margin-top:1px;
+}
+.substep-content h3{font-size:.85rem;font-weight:600;margin-bottom:6px}
+.substep-content p{font-size:.8rem;color:var(--muted);line-height:1.6;margin-bottom:8px}
+.substep-content p:last-child{margin-bottom:0}
+.substep-content a{color:var(--cyan);text-decoration:none}
+.substep-content a:hover{text-decoration:underline}
+
+/* ── Comandos ── */
+.cmd-block{
+  background:#02040a;border:1px solid var(--border2);border-radius:8px;
+  padding:0;margin:8px 0;overflow:hidden;
+}
+.cmd-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 12px;background:var(--s2);border-bottom:1px solid var(--border);
+}
+.cmd-bar-dots{display:flex;gap:5px}
+.cmd-bar-dots span{width:8px;height:8px;border-radius:50%}
+.cmd-bar-label{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--muted);letter-spacing:.08em}
+.cmd-copy{
+  background:none;border:1px solid var(--border2);border-radius:4px;
+  color:var(--muted);font-size:.65rem;padding:3px 8px;cursor:pointer;
+  font-family:'JetBrains Mono',monospace;transition:all .15s;
+}
+.cmd-copy:hover{border-color:var(--cyan);color:var(--cyan)}
+.cmd-copy.copied{border-color:var(--green);color:var(--green)}
+.cmd-lines{padding:12px 16px}
+.cmd-line{
+  display:flex;gap:10px;align-items:flex-start;margin-bottom:4px;
+  font-family:'JetBrains Mono',monospace;font-size:.78rem;line-height:1.6;
+}
+.cmd-line:last-child{margin-bottom:0}
+.cmd-prompt{color:var(--muted);flex-shrink:0;user-select:none}
+.cmd-text{color:#c8daf0;word-break:break-all}
+.cmd-text .kw{color:var(--cyan)}
+.cmd-text .val{color:var(--green)}
+.cmd-text .cmt{color:var(--muted);font-style:italic}
+
+/* ── Capturas de pantalla simuladas ── */
+.mockup{
+  border:1px solid var(--border2);border-radius:10px;overflow:hidden;
+  margin:10px 0;background:#02040a;
+}
+.mockup-bar{
+  display:flex;align-items:center;gap:8px;padding:8px 12px;
+  background:var(--s2);border-bottom:1px solid var(--border);
+}
+.mockup-dots{display:flex;gap:5px}
+.mockup-dots span{width:9px;height:9px;border-radius:50%}
+.mockup-url{
+  flex:1;background:var(--bg);border:1px solid var(--border);border-radius:5px;
+  padding:4px 10px;font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--muted);
+}
+.mockup-body{padding:16px}
+
+/* ── Render UI mock ── */
+.render-field{margin-bottom:10px}
+.render-label{font-size:.65rem;color:var(--muted);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.render-input{
+  background:var(--s2);border:1px solid var(--border2);border-radius:6px;
+  padding:8px 12px;font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--text);
+  display:flex;justify-content:space-between;align-items:center;
+}
+.render-input .ri-val{color:var(--green)}
+.render-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  background:#4f46e5;border:none;border-radius:6px;
+  color:white;padding:8px 16px;font-size:.78rem;font-weight:600;cursor:pointer;margin-top:6px;
+}
+
+/* ── Tabla de env vars ── */
+.env-table{width:100%;border-collapse:collapse;margin:8px 0}
+.env-table th{
+  padding:8px 12px;text-align:left;font-size:.62rem;font-weight:700;
+  text-transform:uppercase;letter-spacing:.1em;color:var(--muted);
+  font-family:'JetBrains Mono',monospace;border-bottom:1px solid var(--border);
+}
+.env-table td{
+  padding:9px 12px;font-family:'JetBrains Mono',monospace;font-size:.76rem;
+  border-bottom:1px solid rgba(26,37,64,.5);vertical-align:top;
+}
+.env-table td:first-child{color:var(--cyan)}
+.env-table td:nth-child(2){color:var(--green)}
+.env-table td:last-child{color:var(--muted);font-size:.7rem;font-family:'DM Sans',sans-serif}
+.env-table tr:last-child td{border-bottom:none}
+
+/* ── Callouts ── */
+.callout{
+  display:flex;gap:11px;padding:12px 14px;border-radius:8px;margin:10px 0;
+  align-items:flex-start;
+}
+.callout.tip{background:rgba(0,229,255,.06);border:1px solid rgba(0,229,255,.18)}
+.callout.warn{background:rgba(255,196,0,.06);border:1px solid rgba(255,196,0,.18)}
+.callout.ok{background:rgba(0,255,136,.06);border:1px solid rgba(0,255,136,.18)}
+.callout.danger{background:rgba(255,60,90,.06);border:1px solid rgba(255,60,90,.18)}
+.callout-icon{font-size:1rem;flex-shrink:0;margin-top:1px}
+.callout-body{font-size:.79rem;line-height:1.6}
+.callout.tip .callout-body{color:#99dde8}
+.callout.warn .callout-body{color:#c8a000}
+.callout.ok .callout-body{color:#00cc70}
+.callout.danger .callout-body{color:#cc2f48}
+.callout-body b{font-weight:700}
+
+/* ── Badge inline ── */
+.tag{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:4px;
+  font-size:.66rem;font-weight:700;font-family:'JetBrains Mono',monospace;vertical-align:middle}
+.tag-c{background:rgba(0,229,255,.12);color:var(--cyan)}
+.tag-g{background:rgba(0,255,136,.12);color:var(--green)}
+.tag-y{background:rgba(255,196,0,.12);color:var(--yellow)}
+.tag-p{background:rgba(168,85,247,.12);color:var(--purple)}
+
+/* ── Resumen final ── */
+.summary{
+  background:linear-gradient(135deg,rgba(0,229,255,.05),rgba(0,128,255,.05));
+  border:1px solid rgba(0,229,255,.2);border-radius:16px;padding:28px;text-align:center;
+}
+.summary h2{font-family:'Unbounded',sans-serif;font-size:1.2rem;font-weight:900;margin-bottom:8px;color:var(--cyan)}
+.summary p{font-size:.85rem;color:var(--muted);line-height:1.7}
+
+/* ── Separador ── */
+.sep{display:flex;align-items:center;gap:12px;margin:36px 0}
+.sep-line{flex:1;height:1px;background:var(--border)}
+.sep-dot{width:6px;height:6px;border-radius:50%;background:var(--border2)}
+
+/* ── Sticky nav ── */
+.sticky-nav{
+  position:fixed;right:20px;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:8px;z-index:100;
+}
+.sn-dot{
+  width:10px;height:10px;border-radius:50%;background:var(--border2);
+  cursor:pointer;transition:all .2s;position:relative;
+}
+.sn-dot:hover,.sn-dot.active{background:var(--cyan);transform:scale(1.3)}
+.sn-dot:hover::after{
+  content:attr(data-label);
+  position:absolute;right:16px;top:50%;transform:translateY(-50%);
+  background:var(--s1);border:1px solid var(--border);border-radius:5px;
+  padding:3px 8px;font-size:.65rem;color:var(--text);white-space:nowrap;
+  font-family:'JetBrains Mono',monospace;
+}
+
+@media(max-width:600px){
+  .sticky-nav{display:none}
+  .flow-row{gap:4px}
+  .flow-node{min-width:80px;padding:10px 12px}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+
+<!-- Nav lateral -->
+<nav class="sticky-nav">
+  <div class="sn-dot active" data-label="Inicio" onclick="scrollTo(0,0)"></div>
+  <div class="sn-dot" data-label="Git install" onclick="document.getElementById('s1').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="sn-dot" data-label="GitHub repo" onclick="document.getElementById('s2').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="sn-dot" data-label="Render deploy" onclick="document.getElementById('s3').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="sn-dot" data-label="Env vars" onclick="document.getElementById('s4').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="sn-dot" data-label="Integrar" onclick="document.getElementById('s5').scrollIntoView({behavior:'smooth'})"></div>
+</nav>
+
+<div class="wrap">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-tag">Guía de deploy</div>
+    <h1>De cero a producción<br>en 30 minutos</h1>
+    <p>GitHub + Render + TECNITEC — todo explicado paso a paso, con comandos listos para copiar</p>
+  </div>
+
+  <!-- MAPA DE FLUJO -->
+  <div class="flowmap">
+    <div class="flowmap-title">// Mapa del proceso completo</div>
+    <div class="flow-row">
+      <div class="flow-node" onclick="document.getElementById('s1').scrollIntoView({behavior:'smooth'})">
+        <div class="fn-ic">💻</div>
+        <div class="fn-name">Tu PC</div>
+        <div class="fn-sub">carpeta licenseos/</div>
+      </div>
+      <div class="flow-arrow-wrap">
+        <div class="flow-arrow">→</div>
+        <span>git push</span>
+      </div>
+      <div class="flow-node" onclick="document.getElementById('s2').scrollIntoView({behavior:'smooth'})">
+        <div class="fn-ic">🐙</div>
+        <div class="fn-name">GitHub</div>
+        <div class="fn-sub">repositorio</div>
+      </div>
+      <div class="flow-arrow-wrap">
+        <div class="flow-arrow">→</div>
+        <span>conectar</span>
+      </div>
+      <div class="flow-node" onclick="document.getElementById('s3').scrollIntoView({behavior:'smooth'})">
+        <div class="fn-ic">☁️</div>
+        <div class="fn-name">Render</div>
+        <div class="fn-sub">deploy auto</div>
+      </div>
+      <div class="flow-arrow-wrap">
+        <div class="flow-arrow">→</div>
+        <span>URL</span>
+      </div>
+      <div class="flow-node" onclick="document.getElementById('s5').scrollIntoView({behavior:'smooth'})">
+        <div class="fn-ic">🔑</div>
+        <div class="fn-name">LicenseOS</div>
+        <div class="fn-sub">online 24/7</div>
+      </div>
+      <div class="flow-arrow-wrap">
+        <div class="flow-arrow">→</div>
+        <span>valida</span>
+      </div>
+      <div class="flow-node">
+        <div class="fn-ic">⚡</div>
+        <div class="fn-name">TECNITEC</div>
+        <div class="fn-sub">cliente</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- PASO 1 — Git                               -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="step" id="s1">
+    <div class="step-header">
+      <div class="step-num s1">01</div>
+      <div class="step-meta">
+        <h2>Instalar Git en tu PC</h2>
+        <p>Git es la herramienta que sube tu código a GitHub. Solo se instala una vez.</p>
+      </div>
+    </div>
+
+    <div class="step-body">
+      <div class="substep">
+        <div class="substep-n">1</div>
+        <div class="substep-content">
+          <h3>Descargar Git</h3>
+          <p>Ir a <a href="https://git-scm.com/download/win" target="_blank">git-scm.com/download/win</a> y descargar el instalador. Ejecutarlo con todas las opciones por defecto (Next → Next → Install).</p>
+          <div class="callout tip">
+            <div class="callout-icon">💡</div>
+            <div class="callout-body">Si ya tenés Git instalado, saltá directo al paso 2. Para verificar, abrí una terminal y escribí <b>git --version</b></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">2</div>
+        <div class="substep-content">
+          <h3>Abrir la terminal</h3>
+          <p>Presioná <b>Windows + R</b>, escribí <b>cmd</b> y Enter. O buscá "Símbolo del sistema" en el menú de inicio. También podés usar la terminal de VS Code si lo tenés.</p>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">3</div>
+        <div class="substep-content">
+          <h3>Configurar Git con tus datos</h3>
+          <p>Solo la primera vez. Reemplazá con tu nombre y email real:</p>
+          <div class="cmd-block">
+            <div class="cmd-bar">
+              <div class="cmd-bar-dots">
+                <span style="background:#ff5f57"></span>
+                <span style="background:#ffbd2e"></span>
+                <span style="background:#28c941"></span>
+              </div>
+              <div class="cmd-bar-label">Terminal — CMD</div>
+              <button class="cmd-copy" onclick="copyCmd(this,'git config --global user.name \"Tu Nombre\"\ngit config --global user.email \"tu@email.com\"')">Copiar</button>
+            </div>
+            <div class="cmd-lines">
+              <div class="cmd-line"><span class="cmd-prompt">$</span><span class="cmd-text"><span class="kw">git config</span> --global user.name <span class="val">"Tu Nombre"</span></span></div>
+              <div class="cmd-line"><span class="cmd-prompt">$</span><span class="cmd-text"><span class="kw">git config</span> --global user.email <span class="val">"tu@email.com"</span></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sep"><div class="sep-line"></div><div class="sep-dot"></div><div class="sep-line"></div></div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- PASO 2 — GitHub                            -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="step" id="s2">
+    <div class="step-header">
+      <div class="step-num s2">02</div>
+      <div class="step-meta">
+        <h2>Crear repositorio en GitHub</h2>
+        <p>GitHub guarda tu código en la nube. Render lo lee desde ahí para el deploy.</p>
+      </div>
+    </div>
+
+    <div class="step-body">
+      <div class="substep">
+        <div class="substep-n">1</div>
+        <div class="substep-content">
+          <h3>Crear cuenta en GitHub</h3>
+          <p>Ir a <a href="https://github.com" target="_blank">github.com</a> → Sign up. Completar con email, contraseña y username. Es gratis.</p>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">2</div>
+        <div class="substep-content">
+          <h3>Crear nuevo repositorio</h3>
+          <p>Una vez dentro de GitHub, hacer click en el botón verde <b>"New"</b> o ir al ícono <b>+</b> arriba a la derecha → <b>New repository</b>.</p>
+
+          <div class="mockup">
+            <div class="mockup-bar">
+              <div class="mockup-dots">
+                <span style="background:#ff5f57"></span>
+                <span style="background:#ffbd2e"></span>
+                <span style="background:#28c941"></span>
+              </div>
+              <div class="mockup-url">github.com/new</div>
+            </div>
+            <div class="mockup-body">
+              <div class="render-field">
+                <div class="render-label">Repository name</div>
+                <div class="render-input"><span class="ri-val">licenseos</span></div>
+              </div>
+              <div class="render-field">
+                <div class="render-label">Visibility</div>
+                <div class="render-input">
+                  <span>🔒 Private</span>
+                  <span style="color:var(--green);font-size:.7rem">← elegir esto</span>
+                </div>
+              </div>
+              <div class="callout tip" style="margin:0">
+                <div class="callout-icon">💡</div>
+                <div class="callout-body"><b>NO</b> tildes "Add a README file", "Add .gitignore" ni nada. El repo debe quedar completamente vacío.</div>
+              </div>
+              <div style="margin-top:10px">
+                <div class="render-btn">Create repository</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">3</div>
+        <div class="substep-content">
+          <h3>Guardar la URL del repositorio</h3>
+          <p>Después de crear el repo, GitHub te muestra una URL. Copiarla — la necesitás en el siguiente paso. Se ve así:</p>
+          <div class="cmd-block">
+            <div class="cmd-bar">
+              <div class="cmd-bar-dots"><span style="background:#ff5f57"></span><span style="background:#ffbd2e"></span><span style="background:#28c941"></span></div>
+              <div class="cmd-bar-label">Tu URL de GitHub</div>
+            </div>
+            <div class="cmd-lines">
+              <div class="cmd-line"><span class="cmd-text" style="color:var(--cyan)">https://github.com/<span class="val">TU-USUARIO</span>/licenseos.git</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">4</div>
+        <div class="substep-content">
+          <h3>Subir la carpeta licenseos/ a GitHub</h3>
+          <p>En la terminal, navegá a donde está tu carpeta <b>licenseos</b> y ejecutá estos comandos uno por uno:</p>
+
+          <div class="cmd-block">
+            <div class="cmd-bar">
+              <div class="cmd-bar-dots"><span style="background:#ff5f57"></span><span style="background:#ffbd2e"></span><span style="background:#28c941"></span></div>
+              <div class="cmd-bar-label">Terminal — desde la carpeta licenseos/</div>
+              <button class="cmd-copy" onclick="copyCmd(this,`cd C:\\ruta\\a\\licenseos\ngit init\ngit add .\ngit commit -m \"LicenseOS inicial\"\ngit branch -M main\ngit remote add origin https://github.com/TU-USUARIO/licenseos.git\ngit push -u origin main`)">Copiar todos</button>
+            </div>
+            <div class="cmd-lines">
+              <div class="cmd-line"><span class="cmd-prompt">$</span><span class="cmd-text"><span class="kw">cd</span> <span class="val">C:\ruta\a\licenseos</span> <span class="cmt">  ← carpeta donde están los archivos</span></span></div>
+              <div class="cmd-line"><span class="cmd-prompt">$</span><span class="cmd-text"><span class="kw">git init</span> <span class="cmt">  ← inicializa git en esa carpeta</span></span></div>
+              <div class="cmd-line"><span class="cmd-prompt">$</span><span class="cmd-text"><span class="kw">git add</span> <span class="val">.</span> <span class="cmt">  ← marca todos los archivos para subir</span></span></div>
+              <div class="cmd-line"><span class="cmd-prompt">$</span><span class="cmd-text"><span class="kw">git commit</span> -m <span class="val">"LicenseOS inicial"</span> <span class="cmt">  ← crea el "paquete" a subir</span></span></div>
+              <div class="cmd-line"><span class="cmd-prompt">$</span><span class="cmd-text"><span class="kw">git branch</span> -M main</span></div>
+              <div class="cmd-line"><span class="cmd-prompt">$</span><span class="cmd-text"><span class="kw">git remote add origin</span> <span class="val">https://github.com/TU-USUARIO/licenseos.git</span></span></div>
+              <div class="cmd-line"><span class="cmd-prompt">$</span><span class="cmd-text"><span class="kw">git push</span> -u origin main <span class="cmt">  ← sube el código a GitHub</span></span></div>
+            </div>
+          </div>
+
+          <div class="callout warn">
+            <div class="callout-icon">⚠️</div>
+            <div class="callout-body">El último comando te va a pedir usuario y contraseña de GitHub. Si falla con "Authentication failed", GitHub ahora usa <b>tokens</b> en lugar de contraseñas — ver siguiente paso.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">5</div>
+        <div class="substep-content">
+          <h3>Si pedió autenticación — crear Personal Access Token</h3>
+          <p>GitHub ya no acepta contraseñas directas. Hay que crear un token:</p>
+          <p>GitHub → click en tu foto (arriba derecha) → <b>Settings</b> → scroll hasta abajo → <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Tokens (classic)</b> → <b>Generate new token</b></p>
+          <p style="margin-top:6px">Configuración del token:</p>
+
+          <div class="mockup" style="margin:8px 0">
+            <div class="mockup-bar">
+              <div class="mockup-dots"><span style="background:#ff5f57"></span><span style="background:#ffbd2e"></span><span style="background:#28c941"></span></div>
+              <div class="mockup-url">github.com/settings/tokens/new</div>
+            </div>
+            <div class="mockup-body">
+              <div class="render-field">
+                <div class="render-label">Note (nombre del token)</div>
+                <div class="render-input"><span class="ri-val">licenseos-deploy</span></div>
+              </div>
+              <div class="render-field">
+                <div class="render-label">Expiration</div>
+                <div class="render-input"><span>No expiration</span></div>
+              </div>
+              <div class="render-field">
+                <div class="render-label">Scopes — tildar solo:</div>
+                <div style="padding:8px 0">
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:.78rem">
+                    <span style="color:var(--green);font-size:.9rem">☑</span> <b>repo</b> <span style="color:var(--muted);font-size:.72rem">— Full control of private repositories</span>
+                  </div>
+                </div>
+              </div>
+              <div class="render-btn">Generate token</div>
+            </div>
+          </div>
+
+          <div class="callout danger">
+            <div class="callout-icon">🔴</div>
+            <div class="callout-body"><b>Copiá el token apenas aparece</b> — GitHub solo lo muestra una vez. Guardalo en un lugar seguro. Cuando Git pida contraseña, pegá el token en lugar de tu password.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">6</div>
+        <div class="substep-content">
+          <h3>Verificar que subió correctamente</h3>
+          <p>Ir a <b>github.com/TU-USUARIO/licenseos</b> — deberías ver los archivos: <span class="tag tag-c">server.js</span> <span class="tag tag-c">panel-admin.html</span> <span class="tag tag-c">package.json</span></p>
+          <div class="callout ok">
+            <div class="callout-icon">✓</div>
+            <div class="callout-body">Si ves los archivos en GitHub, ¡el paso 2 está listo! Ahora Render puede leerlos.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sep"><div class="sep-line"></div><div class="sep-dot"></div><div class="sep-line"></div></div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- PASO 3 — Render deploy                     -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="step" id="s3">
+    <div class="step-header">
+      <div class="step-num s3">03</div>
+      <div class="step-meta">
+        <h2>Deploy en Render.com</h2>
+        <p>Render toma tu código de GitHub y lo convierte en un servidor online gratis.</p>
+      </div>
+    </div>
+
+    <div class="step-body">
+      <div class="substep">
+        <div class="substep-n">1</div>
+        <div class="substep-content">
+          <h3>Crear cuenta en Render</h3>
+          <p>Ir a <a href="https://render.com" target="_blank">render.com</a> → <b>Get Started for Free</b>. Podés registrarte con tu cuenta de GitHub — más fácil porque ya conecta automáticamente.</p>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">2</div>
+        <div class="substep-content">
+          <h3>Crear nuevo Web Service</h3>
+          <p>En el dashboard de Render → botón <b>New +</b> → <b>Web Service</b></p>
+
+          <div class="mockup">
+            <div class="mockup-bar">
+              <div class="mockup-dots"><span style="background:#ff5f57"></span><span style="background:#ffbd2e"></span><span style="background:#28c941"></span></div>
+              <div class="mockup-url">dashboard.render.com</div>
+            </div>
+            <div class="mockup-body" style="display:flex;gap:10px;flex-wrap:wrap">
+              <div style="background:var(--s2);border:1px solid var(--border2);border-radius:8px;padding:14px 18px;cursor:pointer;flex:1;min-width:140px;text-align:center">
+                <div style="font-size:1.4rem;margin-bottom:6px">🌐</div>
+                <div style="font-size:.8rem;font-weight:700">Web Service</div>
+                <div style="font-size:.68rem;color:var(--muted)">Node, Python, etc.</div>
+                <div style="margin-top:8px;color:var(--cyan);font-size:.68rem;font-weight:700">← elegir este</div>
+              </div>
+              <div style="background:var(--s2);border:1px solid var(--border2);border-radius:8px;padding:14px 18px;flex:1;min-width:140px;text-align:center;opacity:.4">
+                <div style="font-size:1.4rem;margin-bottom:6px">🗄️</div>
+                <div style="font-size:.8rem;font-weight:700">Static Site</div>
+              </div>
+              <div style="background:var(--s2);border:1px solid var(--border2);border-radius:8px;padding:14px 18px;flex:1;min-width:140px;text-align:center;opacity:.4">
+                <div style="font-size:1.4rem;margin-bottom:6px">💾</div>
+                <div style="font-size:.8rem;font-weight:700">PostgreSQL</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">3</div>
+        <div class="substep-content">
+          <h3>Conectar el repositorio de GitHub</h3>
+          <p>Render te pregunta de dónde viene el código. Elegí <b>GitHub</b> → autorizar → buscar el repo <b>licenseos</b> → click en <b>Connect</b>.</p>
+
+          <div class="callout tip">
+            <div class="callout-icon">💡</div>
+            <div class="callout-body">Si el repo no aparece, hacé click en <b>"Configure account"</b> para darle permisos a Render de ver tus repos de GitHub.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">4</div>
+        <div class="substep-content">
+          <h3>Configurar el servicio</h3>
+          <p>Completar el formulario con estos valores exactos:</p>
+
+          <div class="mockup">
+            <div class="mockup-bar">
+              <div class="mockup-dots"><span style="background:#ff5f57"></span><span style="background:#ffbd2e"></span><span style="background:#28c941"></span></div>
+              <div class="mockup-url">dashboard.render.com/new/web-service</div>
+            </div>
+            <div class="mockup-body">
+              <div class="render-field">
+                <div class="render-label">Name</div>
+                <div class="render-input"><span class="ri-val">licenseos</span> <span style="color:var(--muted);font-size:.68rem">← el nombre del servicio (puede ser cualquiera)</span></div>
+              </div>
+              <div class="render-field">
+                <div class="render-label">Region</div>
+                <div class="render-input"><span>Oregon (US West)</span> <span style="color:var(--muted);font-size:.68rem">← el que quieras</span></div>
+              </div>
+              <div class="render-field">
+                <div class="render-label">Branch</div>
+                <div class="render-input"><span class="ri-val">main</span></div>
+              </div>
+              <div class="render-field">
+                <div class="render-label">Runtime</div>
+                <div class="render-input"><span class="ri-val">Node</span></div>
+              </div>
+              <div class="render-field">
+                <div class="render-label">Build Command</div>
+                <div class="render-input"><span class="ri-val">npm install</span></div>
+              </div>
+              <div class="render-field">
+                <div class="render-label">Start Command</div>
+                <div class="render-input"><span class="ri-val">npm start</span></div>
+              </div>
+              <div class="render-field">
+                <div class="render-label">Instance Type</div>
+                <div class="render-input">
+                  <span>🆓 Free</span>
+                  <span style="color:var(--green);font-size:.7rem">← elegir Free</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="callout warn">
+            <div class="callout-icon">⚠️</div>
+            <div class="callout-body"><b>No hagas click en "Create Web Service" todavía.</b> Primero hay que agregar las variables de entorno en el siguiente paso (hay un formulario más abajo en la misma página).</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sep"><div class="sep-line"></div><div class="sep-dot"></div><div class="sep-line"></div></div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- PASO 4 — Variables de entorno              -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="step" id="s4">
+    <div class="step-header">
+      <div class="step-num s4">04</div>
+      <div class="step-meta">
+        <h2>Variables de entorno (secrets)</h2>
+        <p>Son las contraseñas y claves secretas del servidor. No van en el código, van acá.</p>
+      </div>
+    </div>
+
+    <div class="step-body">
+      <div class="substep">
+        <div class="substep-n">1</div>
+        <div class="substep-content">
+          <h3>Generar el LICENSE_SECRET</h3>
+          <p>Esta es la clave que firma las respuestas del servidor (la seguridad HMAC). Generala con este comando en tu terminal:</p>
+          <div class="cmd-block">
+            <div class="cmd-bar">
+              <div class="cmd-bar-dots"><span style="background:#ff5f57"></span><span style="background:#ffbd2e"></span><span style="background:#28c941"></span></div>
+              <div class="cmd-bar-label">Terminal — genera el secret</div>
+              <button class="cmd-copy" onclick="copyCmd(this,'node -e \"console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))\"')">Copiar</button>
+            </div>
+            <div class="cmd-lines">
+              <div class="cmd-line">
+                <span class="cmd-prompt">$</span>
+                <span class="cmd-text"><span class="kw">node</span> -e <span class="val">"console.log(require('crypto').randomBytes(32).toString('hex'))"</span></span>
+              </div>
+              <div class="cmd-line">
+                <span class="cmd-prompt" style="color:var(--green)">→</span>
+                <span class="cmd-text" style="color:var(--green)">a3f7c9e1b2d4681f9e5c3a7b0d2f4e6a8c1b3d5f7e9a1c3e5a7c9e1b3d5f7e9  <span class="cmt">(ejemplo)</span></span>
+              </div>
+            </div>
+          </div>
+          <div class="callout danger">
+            <div class="callout-icon">🔴</div>
+            <div class="callout-body"><b>Guardá este valor</b> en un lugar seguro — lo necesitás tanto en Render como en <b>license.js</b> dentro de TECNITEC. Si los dos no tienen el mismo secret, la validación falla.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">2</div>
+        <div class="substep-content">
+          <h3>Agregar las variables en Render</h3>
+          <p>En el formulario de creación del servicio, bajar hasta la sección <b>"Environment Variables"</b> y agregar estas 3 variables:</p>
+
+          <div class="mockup">
+            <div class="mockup-bar">
+              <div class="mockup-dots"><span style="background:#ff5f57"></span><span style="background:#ffbd2e"></span><span style="background:#28c941"></span></div>
+              <div class="mockup-url">Render → Environment Variables</div>
+            </div>
+            <div class="mockup-body">
+              <table class="env-table">
+                <thead><tr><th>Variable</th><th>Valor</th><th>Descripción</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td>LICENSE_SECRET</td>
+                    <td>a3f7c9e1b2d4...</td>
+                    <td>El string hex que generaste arriba</td>
+                  </tr>
+                  <tr>
+                    <td>ADMIN_PASSWORD</td>
+                    <td>tu_contraseña_elegida</td>
+                    <td>Para entrar al panel admin</td>
+                  </tr>
+                  <tr>
+                    <td>GRACE_DAYS</td>
+                    <td>5</td>
+                    <td>Días sin internet antes de bloquear</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div style="margin-top:10px">
+                <div class="render-btn">✓ Create Web Service</div>
+              </div>
+            </div>
+          </div>
+          <p style="margin-top:8px;font-size:.8rem;color:var(--muted)">Ahora sí podés hacer click en <b>"Create Web Service"</b>. Render va a arrancar el deploy automáticamente.</p>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">3</div>
+        <div class="substep-content">
+          <h3>Esperar el deploy (2-5 minutos)</h3>
+          <p>Render muestra los logs en tiempo real. El deploy fue exitoso cuando ves:</p>
+          <div class="cmd-block">
+            <div class="cmd-bar">
+              <div class="cmd-bar-dots"><span style="background:#ff5f57"></span><span style="background:#ffbd2e"></span><span style="background:#28c941"></span></div>
+              <div class="cmd-bar-label">Render — Deploy Logs</div>
+            </div>
+            <div class="cmd-lines">
+              <div class="cmd-line"><span class="cmd-prompt" style="color:var(--muted)">...</span><span class="cmd-text" style="color:var(--muted)">npm install</span></div>
+              <div class="cmd-line"><span class="cmd-prompt" style="color:var(--muted)">...</span><span class="cmd-text" style="color:var(--muted)">added 48 packages in 12s</span></div>
+              <div class="cmd-line"><span class="cmd-prompt" style="color:var(--green)">✓</span><span class="cmd-text" style="color:var(--green)">Build successful 🎉</span></div>
+              <div class="cmd-line"><span class="cmd-prompt">→</span><span class="cmd-text">LicenseOS · http://localhost:3456</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">4</div>
+        <div class="substep-content">
+          <h3>Copiar la URL pública</h3>
+          <p>Render te asigna una URL gratis. Se ve arriba del dashboard:</p>
+          <div class="cmd-block">
+            <div class="cmd-bar">
+              <div class="cmd-bar-dots"><span style="background:#ff5f57"></span><span style="background:#ffbd2e"></span><span style="background:#28c941"></span></div>
+              <div class="cmd-bar-label">Tu URL de Render</div>
+            </div>
+            <div class="cmd-lines">
+              <div class="cmd-line"><span class="cmd-text" style="color:var(--cyan)">https://<span class="val">licenseos-xxxx</span>.onrender.com</span></div>
+            </div>
+          </div>
+          <p>Abrís esa URL → deberías ver el panel de login de LicenseOS. <span class="tag tag-g">✓ Listo</span></p>
+          <div class="callout tip">
+            <div class="callout-icon">💡</div>
+            <div class="callout-body">Si da un error de "not found", esperá 1-2 minutos más y recargá. Si dice "Service Unavailable", revisá los logs en Render → tu servicio → Logs.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">5</div>
+        <div class="substep-content">
+          <h3>Agregar Disk persistente (muy recomendado)</h3>
+          <p>Sin esto, <b>los datos se borran cada vez que Render hace un redeploy</b> (que pasa automáticamente cuando subís cambios). El Disk cuesta $1/mes.</p>
+          <p style="margin-top:6px">En Render → tu servicio → <b>Disks</b> → <b>Add Disk</b>:</p>
+
+          <div class="mockup">
+            <div class="mockup-bar">
+              <div class="mockup-dots"><span style="background:#ff5f57"></span><span style="background:#ffbd2e"></span><span style="background:#28c941"></span></div>
+              <div class="mockup-url">Render → licenseos → Disks → Add Disk</div>
+            </div>
+            <div class="mockup-body">
+              <div class="render-field">
+                <div class="render-label">Name</div>
+                <div class="render-input"><span class="ri-val">data</span></div>
+              </div>
+              <div class="render-field">
+                <div class="render-label">Mount Path</div>
+                <div class="render-input"><span class="ri-val">/data</span></div>
+              </div>
+              <div class="render-field">
+                <div class="render-label">Size</div>
+                <div class="render-input"><span>1 GB</span> <span style="color:var(--muted);font-size:.68rem">($1/mes)</span></div>
+              </div>
+            </div>
+          </div>
+
+          <p style="margin-top:8px;font-size:.8rem;color:var(--muted)">Luego ir a <b>Environment</b> y agregar:</p>
+          <div class="cmd-block">
+            <div class="cmd-bar"><div class="cmd-bar-dots"><span style="background:#ff5f57"></span><span style="background:#ffbd2e"></span><span style="background:#28c941"></span></div><div class="cmd-bar-label">Nueva env var</div></div>
+            <div class="cmd-lines">
+              <div class="cmd-line"><span class="cmd-text"><span class="kw">DB_PATH</span> = <span class="val">/data/licenses.db</span></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sep"><div class="sep-line"></div><div class="sep-dot"></div><div class="sep-line"></div></div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- PASO 5 — Integrar en TECNITEC              -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="step" id="s5">
+    <div class="step-header">
+      <div class="step-num s5">05</div>
+      <div class="step-meta">
+        <h2>Integrar en TECNITEC</h2>
+        <p>Configurar license.js y conectarlo al main.js de Electron.</p>
+      </div>
+    </div>
+
+    <div class="step-body">
+      <div class="substep">
+        <div class="substep-n">1</div>
+        <div class="substep-content">
+          <h3>Copiar license.js a TECNITEC</h3>
+          <p>Copiá el archivo <b>license.js</b> (que descargaste antes) a la carpeta raíz de TECNITEC — donde está <b>main.js</b>.</p>
+          <div class="cmd-block">
+            <div class="cmd-bar"><div class="cmd-bar-dots"><span style="background:#ff5f57"></span><span style="background:#ffbd2e"></span><span style="background:#28c941"></span></div><div class="cmd-bar-label">Estructura de carpetas</div></div>
+            <div class="cmd-lines">
+              <div class="cmd-line"><span class="cmd-text">TECNITEC/</span></div>
+              <div class="cmd-line"><span class="cmd-text">  ├── <span class="val">main.js</span>       ← tu main.js existente</span></div>
+              <div class="cmd-line"><span class="cmd-text">  ├── <span class="kw">license.js</span>    ← nuevo archivo (copiarlo acá)</span></div>
+              <div class="cmd-line"><span class="cmd-text">  ├── index.html</span></div>
+              <div class="cmd-line"><span class="cmd-text">  └── package.json</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">2</div>
+        <div class="substep-content">
+          <h3>Editar license.js con tus valores</h3>
+          <p>Abrir <b>license.js</b> y cambiar estas 3 líneas al principio del archivo:</p>
+          <div class="cmd-block">
+            <div class="cmd-bar"><div class="cmd-bar-dots"><span style="background:#ff5f57"></span><span style="background:#ffbd2e"></span><span style="background:#28c941"></span></div><div class="cmd-bar-label">license.js — líneas a cambiar</div></div>
+            <div class="cmd-lines">
+              <div class="cmd-line"><span class="cmd-text"><span class="cmt">// ← CAMBIAR estas 3 líneas:</span></span></div>
+              <div class="cmd-line"><span class="cmd-text"><span class="kw">const</span> SERVER_URL = <span class="val">'https://licenseos-xxxx.onrender.com'</span>;</span></div>
+              <div class="cmd-line"><span class="cmd-prompt" style="color:var(--muted);font-size:.7rem">                    ↑ tu URL de Render</span></div>
+              <div class="cmd-line" style="margin-top:4px"><span class="cmd-text"><span class="kw">const</span> LICENSE_KEY = <span class="val">'TECT-XXXX-XXXX-XXXX'</span>;</span></div>
+              <div class="cmd-line"><span class="cmd-prompt" style="color:var(--muted);font-size:.7rem">                    ↑ la key que creaste en el panel admin</span></div>
+              <div class="cmd-line" style="margin-top:4px"><span class="cmd-text"><span class="kw">const</span> HMAC_SECRET = <span class="val">'a3f7c9e1b2d4...'</span>;</span></div>
+              <div class="cmd-line"><span class="cmd-prompt" style="color:var(--muted);font-size:.7rem">                    ↑ el mismo LICENSE_SECRET de Render</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">3</div>
+        <div class="substep-content">
+          <h3>Modificar main.js de TECNITEC</h3>
+          <p>Abrí tu <b>main.js</b> existente. Buscá donde dice <code style="background:var(--s2);padding:1px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:.78rem">app.whenReady()</code> y reemplazalo con esto:</p>
+          <div class="cmd-block">
+            <div class="cmd-bar"><div class="cmd-bar-dots"><span style="background:#ff5f57"></span><span style="background:#ffbd2e"></span><span style="background:#28c941"></span></div><div class="cmd-bar-label">main.js — agregar al principio del archivo</div></div>
+            <div class="cmd-lines">
+              <div class="cmd-line"><span class="cmd-text"><span class="kw">const</span> { validate } = <span class="kw">require</span>(<span class="val">'./license'</span>); <span class="cmt">← línea 1</span></span></div>
+            </div>
+          </div>
+          <div class="cmd-block" style="margin-top:8px">
+            <div class="cmd-bar"><div class="cmd-bar-dots"><span style="background:#ff5f57"></span><span style="background:#ffbd2e"></span><span style="background:#28c941"></span></div><div class="cmd-bar-label">main.js — reemplazar app.whenReady()</div></div>
+            <div class="cmd-lines">
+              <div class="cmd-line"><span class="cmd-text">app.whenReady().<span class="kw">then</span>(<span class="kw">async</span> () => {</span></div>
+              <div class="cmd-line"><span class="cmd-text">  <span class="cmt">// 1. Validar licencia primero</span></span></div>
+              <div class="cmd-line"><span class="cmd-text">  <span class="kw">const</span> lic = <span class="kw">await</span> validate();</span></div>
+              <div class="cmd-line"><span class="cmd-text" style="margin-top:4px">  <span class="kw">if</span> (!lic.valid) {</span></div>
+              <div class="cmd-line"><span class="cmd-text">    <span class="cmt">// Licencia inválida → mostrar error</span></span></div>
+              <div class="cmd-line"><span class="cmd-text">    <span class="kw">const</span> { dialog } = <span class="kw">require</span>(<span class="val">'electron'</span>);</span></div>
+              <div class="cmd-line"><span class="cmd-text">    dialog.showErrorBox(<span class="val">'Licencia inválida'</span>, lic.error);</span></div>
+              <div class="cmd-line"><span class="cmd-text">    app.quit(); <span class="kw">return</span>;</span></div>
+              <div class="cmd-line"><span class="cmd-text">  }</span></div>
+              <div class="cmd-line" style="margin-top:4px"><span class="cmd-text">  <span class="cmt">// 2. Licencia OK → arrancar TECNITEC normalmente</span></span></div>
+              <div class="cmd-line"><span class="cmd-text">  createWindow(); <span class="cmt">← tu función existente</span></span></div>
+              <div class="cmd-line"><span class="cmd-text">});</span></div>
+            </div>
+          </div>
+          <p style="margin-top:8px;font-size:.78rem;color:var(--muted)">El archivo <b>main-integration.js</b> que descargaste tiene una versión más completa con splash screen y notificación de vencimiento próximo.</p>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">4</div>
+        <div class="substep-content">
+          <h3>Crear la primera licencia para TECNITEC</h3>
+          <p>Entrar al panel admin en tu URL de Render → Licencias → Nueva:</p>
+          <div class="mockup">
+            <div class="mockup-bar">
+              <div class="mockup-dots"><span style="background:#ff5f57"></span><span style="background:#ffbd2e"></span><span style="background:#28c941"></span></div>
+              <div class="mockup-url">licenseos-xxxx.onrender.com → Nueva Licencia</div>
+            </div>
+            <div class="mockup-body">
+              <div class="render-field"><div class="render-label">Nombre</div><div class="render-input"><span class="ri-val">TECNITEC CORE</span></div></div>
+              <div class="render-field"><div class="render-label">Plan</div><div class="render-input"><span class="ri-val">mensual</span></div></div>
+              <div class="render-field"><div class="render-label">Días</div><div class="render-input"><span class="ri-val">30</span></div></div>
+              <div class="render-field"><div class="render-label">License Key</div><div class="render-input"><span class="ri-val">TECT-C0R3-2025-ACTV</span> <span style="color:var(--muted);font-size:.68rem">← o dejar vacío para auto-generar</span></div></div>
+              <div class="render-btn">Guardar</div>
+            </div>
+          </div>
+          <p style="margin-top:8px;font-size:.78rem;color:var(--muted)">La key que aparece en el panel es la que ponés en <b>license.js</b> → <code style="background:var(--s2);padding:1px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace">LICENSE_KEY</code></p>
+        </div>
+      </div>
+
+      <div class="substep">
+        <div class="substep-n">5</div>
+        <div class="substep-content">
+          <h3>Probar que funciona</h3>
+          <p>Arrancá TECNITEC. Si todo está bien:</p>
+          <div class="callout ok">
+            <div class="callout-icon">✓</div>
+            <div class="callout-body">TECNITEC abre normalmente. En el panel admin vas a ver la validación registrada en la sección Eventos.</div>
+          </div>
+          <p style="margin-top:8px;font-size:.78rem;color:var(--muted)">Si da error, verificar:</p>
+          <p style="font-size:.78rem;color:var(--muted)">• La URL de Render en license.js es correcta<br>• El LICENSE_SECRET en Render y en license.js son iguales<br>• La key que pusiste en license.js existe en el panel admin</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sep"><div class="sep-line"></div><div class="sep-dot"></div><div class="sep-line"></div></div>
+
+  <!-- RESUMEN -->
+  <div class="summary">
+    <h2>🚀 ¡Sistema online!</h2>
+    <p>Tu servidor de licencias está corriendo en Render 24/7.<br>
+    Para subir cambios al servidor en el futuro, solo hacés <b>git add . → git commit → git push</b><br>
+    y Render redeploya automáticamente en 2 minutos.</p>
+    <div style="display:flex;justify-content:center;gap:12px;margin-top:20px;flex-wrap:wrap">
+      <span class="tag tag-g" style="padding:5px 12px;font-size:.74rem">Panel Admin → tu-app.onrender.com</span>
+      <span class="tag tag-c" style="padding:5px 12px;font-size:.74rem">Validación → /api/validate</span>
+      <span class="tag tag-y" style="padding:5px 12px;font-size:.74rem">Grace offline → 5 días</span>
+    </div>
+  </div>
+
+</div>
+
+<div class="tc" id="toasts"></div>
+<style>
+.tc{position:fixed;bottom:18px;right:18px;display:flex;flex-direction:column;gap:6px;z-index:9999}
+.toast{background:#0d1120;border:1px solid #243050;border-radius:8px;
+  padding:9px 14px;font-size:.76rem;animation:tIn .2s ease;display:flex;align-items:center;gap:7px;
+  font-family:'JetBrains Mono',monospace;color:#00ff88;border-color:rgba(0,255,136,.3)}
+@keyframes tIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+</style>
+
+<script>
+function copyCmd(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copiado';
+    btn.classList.add('copied');
+    showToast('Copiado al portapapeles');
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function showToast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = '✓ ' + msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 2500);
+}
+
+// Sticky nav dots — highlight on scroll
+const sections = ['s1','s2','s3','s4','s5'];
+const dots = document.querySelectorAll('.sn-dot');
+window.addEventListener('scroll', () => {
+  let current = 0;
+  sections.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (el && window.scrollY >= el.offsetTop - 200) current = i + 1;
+  });
+  dots.forEach((d, i) => d.classList.toggle('active', i === current));
+});
+
+// Flow nodes click highlight
+document.querySelectorAll('.flow-node').forEach(n => {
+  n.addEventListener('click', () => {
+    document.querySelectorAll('.flow-node').forEach(x => x.classList.remove('active-node'));
+    n.classList.add('active-node');
+    setTimeout(() => n.classList.remove('active-node'), 2000);
+  });
+});
+</script>
+</body>
+</html>
